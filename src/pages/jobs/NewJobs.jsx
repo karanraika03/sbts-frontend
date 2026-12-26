@@ -239,10 +239,25 @@ export default function NewJobs() {
     setParts((current) =>
       current.length === 1 ? [newPart()] : current.filter((p) => p.key !== key),
     );
+  // const updatePart = (key, field, value) =>
+  //   setParts((current) =>
+  //     current.map((p) => (p.key === key ? { ...p, [field]: value } : p)),
+  //   );
   const updatePart = (key, field, value) =>
-    setParts((current) =>
-      current.map((p) => (p.key === key ? { ...p, [field]: value } : p)),
-    );
+  setParts((current) =>
+    current.map((p) =>
+      p.key === key
+        ? {
+            ...p,
+            [field]:
+              typeof value === "string"
+                ? value.toUpperCase()
+                : value,
+          }
+        : p,
+    ),
+  );
+  
   const partsTotal = parts.reduce((t, p) => t + Number(p.partCost || 0), 0);
   const totalPartCost = partsTotal;
 
@@ -591,10 +606,21 @@ export default function NewJobs() {
     };
   }, [customerDropdownOpen]);
 
+  // const set = (k, v) => {
+  //   setF((p) => ({ ...p, [k]: v }));
+  //   if (errors[k]) setErrors((p) => ({ ...p, [k]: undefined }));
+  // };
+
   const set = (k, v) => {
-    setF((p) => ({ ...p, [k]: v }));
-    if (errors[k]) setErrors((p) => ({ ...p, [k]: undefined }));
-  };
+  setF((p) => ({
+    ...p,
+    [k]: typeof v === "string" ? v.toUpperCase() : v,
+  }));
+
+  if (errors[k]) {
+    setErrors((p) => ({ ...p, [k]: undefined }));
+  }
+};
 
   const toggleIssue = (issue) => {
     const nextIssues = f.issues.includes(issue)

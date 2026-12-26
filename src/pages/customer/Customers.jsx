@@ -240,7 +240,17 @@ export default function Customer() {
     setErrors((prev) => ({ ...prev, [key]: "" }));
   };
 
-  const handleChange = (key) => (event) => setValue(key, event.target.value);
+  // const handleChange = (key) => (event) => setValue(key, event.target.value);
+const handleChange = (key) => (event) => {
+  const value = event.target.value;
+
+  setValue(
+    key,
+    ["name", "email", "address", "landMark"].includes(key)
+      ? value.toUpperCase()
+      : value
+  );
+};
 
   const handleDigits = (key) => (event) =>
     setValue(key, event.target.value.replace(/\D/g, "").slice(0, 10));
@@ -390,12 +400,12 @@ const handleSubmit = async (event) => {
       payload.append("Id", customerId);
     }
 
-    payload.append("Name", form.name.trim());
-    payload.append("Email", form.email.trim());
+    payload.append("Name", form.name.trim().toUpperCase());
+    payload.append("Email", form.email.trim().toUpperCase());
     payload.append("MobileNo", form.mobileNo);
     payload.append("WhatsAppMobileNo", form.whatsAppMobileNo);
-    payload.append("Address", form.address.trim());
-    payload.append("LandMark", form.landMark.trim());
+    payload.append("Address", form.address.trim().toUpperCase());
+    payload.append("LandMark", form.landMark.trim().toUpperCase());
     payload.append("GenderId", form.genderId);
     payload.append("CityId", form.cityId || 0);
     payload.append("IsActive", form.isActive ? 1 : 0);
