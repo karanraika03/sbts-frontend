@@ -85,6 +85,7 @@ export default function Customer() {
   const showToast = useToast();
 
   const [form, setForm] = useState(initialForm);
+  const [originalMobileNo, setOriginalMobileNo] = useState("");
   const [genderOptions, setGenderOptions] = useState([]);
   const [genderLoading, setGenderLoading] = useState(true);
   const [genderError, setGenderError] = useState("");
@@ -312,12 +313,19 @@ const handleChange = (key) => (event) => {
 
         if (!active) return;
 
+        const customerMobile = String(
+        customer.mobileNo ?? customer.MobileNo ?? ""
+        );
+
+        setOriginalMobileNo(customerMobile);
+
         setForm((prev) => ({
           ...prev,
           name: customer.name ?? customer.Name ?? "",
           genderId: String(customer.genderId ?? customer.GenderId ?? ""),
           email: customer.email ?? customer.Email ?? "",
-          mobileNo: customer.mobileNo ?? customer.MobileNo ?? "",
+          // mobileNo: customer.mobileNo ?? customer.MobileNo ?? "",
+          mobileNo: customerMobile,
           whatsAppMobileNo:
             customer.whatsAppMobileNNo ??
             customer.whatsAppMobileNo ??
@@ -366,34 +374,64 @@ const handleSubmit = async (event) => {
     setSubmitting(true);
 
     // Check duplicate mobile number
-    const response = await checkMobileExists(
-      form.mobileNo,
-      customerId || null
-    );
+//     const response = await checkMobileExists(
+//       form.mobileNo,
+//       customerId || null
+//     );
 
-    const rows = Array.isArray(response?.data)
-      ? response.data
-      : Array.isArray(response?.data?.data)
-        ? response.data.data
-        : [];
+//     const rows = Array.isArray(response?.data)
+//       ? response.data
+//       : Array.isArray(response?.data?.data)
+//         ? response.data.data
+//         : [];
 
-   if (rows.length > 0) {
-  Swal.fire({
-    icon: "warning",
-    title: "Oops! Mobile Already Registered",
-    text: "This mobile number is already associated with another customer. Please enter a different mobile number.",
-    confirmButtonText: "Got it!",
-    confirmButtonColor: "#7c3aed",
-    allowOutsideClick: false,
-    customClass: {
-      popup: "rounded-2xl",
-      confirmButton: "rounded-lg px-6 py-2",
-    },
-  });
+//    if (rows.length > 0) {
+//   Swal.fire({
+//     icon: "warning",
+//     title: "Oops! Mobile Already Registered",
+//     text: "This mobile number is already associated with another customer. Please enter a different mobile number.",
+//     confirmButtonText: "Got it!",
+//     confirmButtonColor: "#7c3aed",
+//     allowOutsideClick: false,
+//     customClass: {
+//       popup: "rounded-2xl",
+//       confirmButton: "rounded-lg px-6 py-2",
+//     },
+//   });
 
-  return;
+//   return;
+// }
+const currentMobile = String(form.mobileNo || "").trim();
+const oldMobile = String(originalMobileNo || "").trim();
+
+const shouldCheckMobile =
+  !customerId || currentMobile !== oldMobile;
+
+if (shouldCheckMobile) {
+  const response = await checkMobileExists(
+    currentMobile,
+    customerId || null
+  );
+
+  const rows = Array.isArray(response?.data)
+    ? response.data
+    : Array.isArray(response?.data?.data)
+      ? response.data.data
+      : [];
+
+  if (rows.length > 0) {
+    Swal.fire({
+      icon: "warning",
+      title: "Oops! Mobile Already Registered",
+      text: "This mobile number is already associated with another customer. Please enter a different mobile number.",
+      confirmButtonText: "Got it!",
+      confirmButtonColor: "#7c3aed",
+      allowOutsideClick: false,
+    });
+
+    return;
+  }
 }
-
     const payload = new FormData();
 
     if (customerId) {
