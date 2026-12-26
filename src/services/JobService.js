@@ -167,3 +167,23 @@ export const getAllJobStatus = async () => {
   const response = await http.get("/api/JSONQuery/all-status");
   return response.data;
 };
+export const replaceJobProduct = async (jobId, productId) => {
+  const response = await http.put(
+    `/api/JobRegistration/replace-product/${jobId}`,
+    {
+      productId: Number(productId),
+    }
+  );
+
+  return response.data;
+};
+export const getJobForReplacement = async (id, options = {}) => {
+  const response = await http.get(
+    `/api/JobRegistration/update/${id}`,
+    {
+      signal: options.signal,
+    }
+  );
+
+  return response.data;
+};

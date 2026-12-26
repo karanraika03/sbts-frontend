@@ -16,6 +16,7 @@ import {
   RefreshCw,
   ShieldCheck,
   CheckCircle2,
+  RefreshCcw ,
 } from "lucide-react";
 import PageHeader from "../../components/PageHeader";
 import StatusBadge from "../../components/StatusBadge";
@@ -248,7 +249,7 @@ function Actions({
   compact = false,
 }) {
   const showToast = useToast();
-
+  const navigate = useNavigate();
 
 
   const handlePrintLabel = async (id) => {
@@ -307,6 +308,16 @@ function Actions({
       <IconBtn compact={compact} title="Edit job" onClick={() => onEdit(j)}>
         <Pencil size={15} />
       </IconBtn>
+     <IconBtn
+  compact={compact}
+  title="Product Replacement"
+  onClick={() => {
+    console.log("Replacement clicked", j.id);
+    navigate(`/product-replacement?jobId=${j.id}`);
+  }}
+>
+  <RefreshCcw size={16} />
+</IconBtn>
       {!s(j).startsWith("deliver") && (
         <IconBtn
           compact={compact}
