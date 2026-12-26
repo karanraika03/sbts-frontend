@@ -249,6 +249,8 @@ function Actions({
 }) {
   const showToast = useToast();
 
+
+
   const handlePrintLabel = async (id) => {
     try {
       const pdfBlob = await printLabelSheet(id);
@@ -362,11 +364,28 @@ const dueClass = (j) =>
 export default function Jobs() {
   const navigate = useNavigate();
   const showToast = useToast();
+  // const [jobsList, setJobsList] = useState([]);
+
+  const savedListState = useRef(
+    JSON.parse(sessionStorage.getItem("jobsListState") || "null")
+  ).current;
+
+  const [search, setSearch] = useState(savedListState?.search ?? "");
+  const [pageSize, setPageSize] = useState(savedListState?.pageSize ?? 10);
+  const [pageNumber, setPageNumber] = useState(savedListState?.pageNumber ?? 1);
+  const [statusFilter, setStatusFilter] = useState(savedListState?.statusFilter ?? "");
+  const [customerIdFilter, setCustomerIdFilter] = useState(savedListState?.customerIdFilter ?? "");
+  const [productIdFilter, setProductIdFilter] = useState(savedListState?.productIdFilter ?? "");
+  const [staffIdFilter, setStaffIdFilter] = useState(savedListState?.staffIdFilter ?? "");
+
   const [jobsList, setJobsList] = useState([]);
+
+
+
   const [jobsLoading, setJobsLoading] = useState(true);
   const [jobsError, setJobsError] = useState("");
   const [jobsRetry, setJobsRetry] = useState(0);
-  const [search, setSearch] = useState("");
+  // const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
@@ -385,13 +404,13 @@ export default function Jobs() {
   const verificationRequestRef = useRef(0);
   const [editing, setEditing] = useState(false);
   const [favorites, setFavorites] = useState(() => new Set());
-  const [pageSize, setPageSize] = useState(10);
-  const [pageNumber, setPageNumber] = useState(1);
+  // const [pageSize, setPageSize] = useState(10);
+  // const [pageNumber, setPageNumber] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [statusFilter, setStatusFilter] = useState("");
-  const [customerIdFilter, setCustomerIdFilter] = useState("");
-  const [productIdFilter, setProductIdFilter] = useState("");
-  const [staffIdFilter, setStaffIdFilter] = useState("");
+  // const [statusFilter, setStatusFilter] = useState("");
+  // const [customerIdFilter, setCustomerIdFilter] = useState("");
+  // const [productIdFilter, setProductIdFilter] = useState("");
+  // const [staffIdFilter, setStaffIdFilter] = useState("");
   const [customerOptions, setCustomerOptions] = useState([]);
   const [customerOptionsError, setCustomerOptionsError] = useState("");
   const [productOptions, setProductOptions] = useState([]);
@@ -404,6 +423,13 @@ export default function Jobs() {
   const [jobToDelete, setJobToDelete] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [deleteError, setDeleteError] = useState("");
+
+
+
+  useEffect(() => {
+  sessionStorage.removeItem("jobsListState");
+}, []);
+
 
   useEffect(() => {
     let active = true;
@@ -670,10 +696,25 @@ export default function Jobs() {
   //   },
   //   [],
   // );
+const editJob = (job) => {
+  sessionStorage.setItem(
+    "jobsListState",
+    JSON.stringify({
+      search,
+      statusFilter,
+      customerIdFilter,
+      productIdFilter,
+      staffIdFilter,
+      pageSize,
+      pageNumber,
+    })
+  );
 
-  const editJob = (job) => {
-    navigate(`/jobs-new?jobId=${encodeURIComponent(job.id)}`);
-  };
+  navigate(`/jobs-new?jobId=${encodeURIComponent(job.id)}`);
+};
+  // const editJob = (job) => {
+  //   navigate(`/jobs-new?jobId=${encodeURIComponent(job.id)}`);
+  // };
 
   const handleDeleteJob = (job) => {
     setDeleteError("");

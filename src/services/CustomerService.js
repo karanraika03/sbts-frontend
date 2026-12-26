@@ -80,3 +80,16 @@ export const getCustomerById = async (id) => {
 
   return response.data;
 };
+
+
+
+export const checkMobileExists = async (mobileNo, customerId = null) => {
+  const response = await http.get("/api/CustomerRegistration/list", {
+    params: {
+      searchKey: mobileNo,
+      ...(customerId && { excludeId: customerId }),
+    },
+  });
+
+  return response.data;
+};

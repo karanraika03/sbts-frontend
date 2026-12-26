@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Loader2, RefreshCw, Upload, X } from "lucide-react";
+import Swal from "sweetalert2";
 import {
   createCustomer,
   updateCustomer,
@@ -8,6 +9,7 @@ import {
   getGenders,
   getCitiesByDistrict,
   getDistricts,
+  checkMobileExists,
 } from "../../services/CustomerService";
 import { useToast } from "../../context/ToastContext";
 
@@ -343,60 +345,95 @@ export default function Customer() {
     };
   }, [customerId]);
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setApiError("");
 
-    if (!validate()) return;
+const handleSubmit = async (event) => {
+  event.preventDefault();
+  setApiError("");
 
-    try {
-      setSubmitting(true);
+  if (!validate()) return;
 
-      const payload = new FormData();
+  try {
+    setSubmitting(true);
 
-      // Update ke liye Id
-      if (customerId) {
-        payload.append("Id", customerId);
-      }
+    // Check duplicate mobile number
+    const response = await checkMobileExists(
+      form.mobileNo,
+      customerId || null
+    );
 
-      payload.append("Name", form.name.trim());
-      payload.append("Email", form.email.trim());
-      payload.append("MobileNo", form.mobileNo);
-      payload.append("WhatsAppMobileNo", form.whatsAppMobileNo);
-      payload.append("Address", form.address.trim());
-      payload.append("LandMark", form.landMark.trim());
-      payload.append("GenderId", form.genderId);
-      payload.append("CityId", form.cityId || 0);
-      payload.append("IsActive", form.isActive ? 1 : 0);
+    const rows = Array.isArray(response?.data)
+      ? response.data
+      : Array.isArray(response?.data?.data)
+        ? response.data.data
+        : [];
 
-      if (image) {
-        payload.append("ImagePath", image);
-      }
+   if (rows.length > 0) {
+  Swal.fire({
+    icon: "warning",
+    title: "Oops! Mobile Already Registered",
+    text: "This mobile number is already associated with another customer. Please enter a different mobile number.",
+    confirmButtonText: "Got it!",
+    confirmButtonColor: "#7c3aed",
+    allowOutsideClick: false,
+    customClass: {
+      popup: "rounded-2xl",
+      confirmButton: "rounded-lg px-6 py-2",
+    },
+  });
 
-      if (customerId) {
-        await updateCustomer(payload);
-      } else {
-        await createCustomer(payload);
-      }
+  return;
+}
 
-      showToast(
-        customerId
-          ? "Customer updated successfully."
-          : "Customer created successfully.",
-      );
-      navigate("/customers");
-    } catch (err) {
-      console.error("Customer Save API Error:", err);
+    const payload = new FormData();
 
-      setApiError(
-        err.response?.data?.message ||
-          err.response?.data?.title ||
-          "Unable to save customer. Please try again.",
-      );
-    } finally {
-      setSubmitting(false);
+    if (customerId) {
+      payload.append("Id", customerId);
     }
-  };
+
+    payload.append("Name", form.name.trim());
+    payload.append("Email", form.email.trim());
+    payload.append("MobileNo", form.mobileNo);
+    payload.append("WhatsAppMobileNo", form.whatsAppMobileNo);
+    payload.append("Address", form.address.trim());
+    payload.append("LandMark", form.landMark.trim());
+    payload.append("GenderId", form.genderId);
+    payload.append("CityId", form.cityId || 0);
+    payload.append("IsActive", form.isActive ? 1 : 0);
+
+    if (image) {
+      payload.append("ImagePath", image);
+    }
+
+    if (customerId) {
+      await updateCustomer(payload);
+    } else {
+      await createCustomer(payload);
+    }
+
+    showToast(
+      customerId
+        ? "Customer updated successfully."
+        : "Customer created successfully."
+    );
+
+    navigate("/customers");
+
+  } catch (err) {
+    console.error("Customer Save API Error:", err);
+
+    setApiError(
+      err.response?.data?.message ||
+      err.response?.data?.title ||
+      "Unable to save customer. Please try again."
+    );
+
+  } finally {
+    setSubmitting(false);
+  }
+};
+
+
+
   const handleReset = () => {
     setForm(initialForm);
     setImage(null);
