@@ -308,16 +308,7 @@ function Actions({
       <IconBtn compact={compact} title="Edit job" onClick={() => onEdit(j)}>
         <Pencil size={15} />
       </IconBtn>
-     <IconBtn
-  compact={compact}
-  title="Product Replacement"
-  onClick={() => {
-    console.log("Replacement clicked", j.id);
-    navigate(`/product-replacement?jobId=${j.id}`);
-  }}
->
-  <RefreshCcw size={16} />
-</IconBtn>
+
       {!s(j).startsWith("deliver") && (
         <IconBtn
           compact={compact}
@@ -373,7 +364,6 @@ const dueClass = (j) =>
 
 /* ---------- page ---------- */
 export default function Jobs() {
-  const navigate = useNavigate();
   const showToast = useToast();
   // const [jobsList, setJobsList] = useState([]);
 

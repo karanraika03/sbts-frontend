@@ -27,7 +27,13 @@ import Customer from "../pages/customer/Customers";
 import Jobs from "../pages/jobs/Jobs";
 import NewJobs from "../pages/jobs/NewJobs";
 import JobView from "../pages/jobs/JobView";
-import ProductReplacement from "../pages/jobs/ProductReplacement";
+
+import NewDataRecovery from "../pages/datarecovery/NewDataRecovery";
+import DataRecoveryList from "../pages/datarecovery/DataRecoveryList";
+import UpdateDataRecovery from "../pages/datarecovery/UpdateDataRecovery";
+import ViewDataRecovery from "../pages/datarecovery/ViewDataRecovery";
+
+// import ProductReplacement from "../pages/jobs/ProductReplacement";
 import Inventory from "../pages/partsandinventory/Inventory";
 import MasterSetup from "../pages/master/mastersetup/MasterSetup";
 import MasterDetails from "../pages/master/masterdetails/MasterDetails";
@@ -41,7 +47,7 @@ const pageInfo = {
   "/jobs": "Repair Jobs",
   "/jobs-new": "New Job",
   "/jobs/:id": "Job Details",
-  "/product-replacement": "Product Replacement",
+  // "/product-replacement": "Product Replacement",
   "/customers": "Customers",
   "/customers/new": "Add Customer",
   "/master-setup": "Master Setup",
@@ -145,9 +151,14 @@ function Shell() {
             <Route path="/jobs" element={<Jobs />} />
             <Route path="/jobs-new" element={<NewJobs />} />
             <Route path="/jobs/:id" element={<JobView />} />
-            <Route  path="/product-replacement"  element={<ProductReplacement />}/>
-            <Route path="/customers" element={<CustomerList />} />
+            {/* <Route  path="/product-replacement"  element={<ProductReplacement />}/> */}
 
+            <Route  path="/data-recovery/new"  element={<NewDataRecovery />}/>
+            <Route path="/data-recovery" element={<DataRecoveryList />} />
+            <Route  path="/data-recovery/edit/:id"  element={<UpdateDataRecovery />}/>
+            <Route path="/data-recovery/view/:id" element={<ViewDataRecovery />}/>
+
+            <Route path="/customers" element={<CustomerList />} />
             <Route path="/customers/new" element={<Customer />} />
             <Route path="/customers/:customerId/edit" element={<Customer />} />
             <Route path="/master-setup" element={<MasterSetup />} />
