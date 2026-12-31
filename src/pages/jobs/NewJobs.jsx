@@ -1379,20 +1379,7 @@ export default function NewJobs() {
               </Field>
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2.5 rounded-xl bg-slate-50 px-3.5 py-2.5">
-              <Check2
-                checked={f.sendWhatsapp}
-                onChange={(v) => set("sendWhatsapp", v)}
-              >
-                Send receipt on WhatsApp
-              </Check2>
-              <Check2
-                checked={f.printLabel}
-                onChange={(v) => set("printLabel", v)}
-              >
-                Print label
-              </Check2>
-            </div>
+           
           </Section>
 
           {/* Actions */}

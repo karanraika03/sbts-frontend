@@ -430,7 +430,15 @@ export default function UpdateDataRecovery() {
         {/* RIGHT SIDE LIVE PREVIEW */}
         <div className="space-y-2 xl:sticky xl:top-3">
 
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
+        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
+          <div className="flex items-center gap-2 px-1">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+            <p className="text-[10px] font-bold tracking-wider text-slate-500">
+              LIVE PREVIEW
+            </p>
+          </div>
+
+          <div>
             <span className="text-[11px] font-semibold text-slate-500">
               Data Recovery Working No.
             </span>
@@ -439,12 +447,9 @@ export default function UpdateDataRecovery() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2 px-1">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-            <p className="text-[10px] font-bold tracking-wider text-slate-500">
-              LIVE PREVIEW
-            </p>
           </div>
+
+          
 
           {/* PRINTED LABEL */}
           <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">

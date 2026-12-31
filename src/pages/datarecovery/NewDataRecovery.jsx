@@ -2,7 +2,7 @@ import { useState,useEffect,useRef  } from "react";
 import { useNavigate } from "react-router-dom";
 import Barcode from "react-barcode";
 import { getCustomerDropdown, getCustomerByMobile } from "../../services/JobService";
-import { createDataRecovery } from "../../services/DataRecoveryService";
+import { createDataRecovery,getDataRecoveryList } from "../../services/DataRecoveryService";
 import {
   ArrowLeft,
   Save,
@@ -33,7 +33,7 @@ const initialForm = {
 
 export default function NewDataRecovery() {
   const navigate = useNavigate();
-  
+  const [nextWorkingNo, setNextWorkingNo] = useState(1);
 const [nextSerialNo] = useState(1);
   const [form, setForm] = useState(initialForm);
   const [customers, setCustomers] = useState([]);
@@ -246,6 +246,27 @@ useEffect(() => {
     clearTimeout(timer);
   };
 }, [form.mobileNo]);
+
+useEffect(() => {
+  const fetchNextWorkingNo = async () => {
+    try {
+      const response = await getDataRecoveryList(10000, 1, "");
+
+      const records = response?.data || [];
+
+      const maxSrNo = records.reduce(
+        (max, item) => Math.max(max, Number(item.srNo) || 0),
+        0
+      );
+
+      setNextWorkingNo(maxSrNo + 1);
+    } catch (error) {
+      console.error("Working Number Error:", error);
+    }
+  };
+
+  fetchNextWorkingNo();
+}, []);
 
 
   return (
@@ -527,7 +548,7 @@ useEffect(() => {
       Next Data Recovery
     </span>
     <span className="text-xs font-black text-violet-700">
-      #{nextSerialNo}
+      #{nextWorkingNo}
     </span>
     </div>
 
