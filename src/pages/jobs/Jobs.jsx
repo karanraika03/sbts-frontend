@@ -378,7 +378,7 @@ export default function Jobs() {
   const [statusFilter, setStatusFilter] = useState(savedListState?.statusFilter ?? "");
   const [customerIdFilter, setCustomerIdFilter] = useState(savedListState?.customerIdFilter ?? "");
   const [productIdFilter, setProductIdFilter] = useState(savedListState?.productIdFilter ?? "");
-  const [staffIdFilter, setStaffIdFilter] = useState(savedListState?.staffIdFilter ?? "");
+  // const [staffIdFilter, setStaffIdFilter] = useState(savedListState?.staffIdFilter ?? "");
 
   const [jobsList, setJobsList] = useState([]);
 
@@ -573,7 +573,7 @@ export default function Jobs() {
             customerId: Number(customerIdFilter),
           }),
           ...(productIdFilter !== "" && { productId: Number(productIdFilter) }),
-          ...(staffIdFilter !== "" && { staffId: Number(staffIdFilter) }),
+          // ...(staffIdFilter !== "" && { staffId: Number(staffIdFilter) }),
         };
         const response = await getJobList(params);
         if (response?.success === false) {
@@ -632,7 +632,7 @@ export default function Jobs() {
     statusFilter,
     customerIdFilter,
     productIdFilter,
-    staffIdFilter,
+    // staffIdFilter,
   ]);
 
   const updateJob = (job, changes) => {
@@ -706,7 +706,7 @@ const editJob = (job) => {
       statusFilter,
       customerIdFilter,
       productIdFilter,
-      staffIdFilter,
+      // staffIdFilter,
       pageSize,
       pageNumber,
     })
@@ -1024,7 +1024,7 @@ const editJob = (job) => {
         </div>
       )}
       <div className="mb-4 space-y-2.5">
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {[
             {
               label: "Status",
@@ -1051,13 +1051,13 @@ const editJob = (job) => {
               error: productOptionsError,
               canRetry: false,
             },
-            {
-              label: "Staff",
-              value: staffIdFilter,
-              setValue: setStaffIdFilter,
-              options: filterOptions.staff,
-              canRetry: false,
-            },
+            // {
+            //   label: "Staff",
+            //   value: staffIdFilter,
+            //   setValue: setStaffIdFilter,
+            //   options: filterOptions.staff,
+            //   canRetry: false,
+            // },
           ].map(
             ({ label, value, setValue, options, error, loading, canRetry }) => (
               <label key={label} className="block min-w-0">
@@ -1155,7 +1155,7 @@ const editJob = (job) => {
                 setStatusFilter("");
                 setCustomerIdFilter("");
                 setProductIdFilter("");
-                setStaffIdFilter("");
+                // setStaffIdFilter("");
                 setPageNumber(1);
               }}
               className="h-9 rounded-full border border-violet-100 bg-white px-4 text-[13px] font-medium text-slate-600 shadow-sm transition hover:border-violet-200 hover:text-violet-700"
