@@ -40,7 +40,7 @@ export const getDataRecoveryById = async (id) => {
 
 // Update Data Recovery
 export const updateDataRecovery = async (id, payload) => {
-  const response = await http.post(
+  const response = await http.put(
     `/api/SaveDataRecovery/update/${id}`,
     payload
   );

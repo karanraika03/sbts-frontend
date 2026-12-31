@@ -70,7 +70,7 @@ export default function DataRecoveryList() {
 
   const handleDelete = async (id) => {
     const confirmDelete = window.confirm(
-      "Kya aap is Data Recovery record ko delete karna chahti hain?"
+      "Delete this Data Recovery record?"
     );
 
     if (!confirmDelete) return;
@@ -113,7 +113,7 @@ export default function DataRecoveryList() {
         <button
           type="button"
           onClick={() => navigate("/data-recovery/new")}
-          className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+          className="inline-flex h-11 items-center gap-2 rounded-full bg-violet-600 px-5 text-xs font-bold text-white shadow-lg shadow-violet-200 transition hover:-translate-y-0.5 hover:bg-violet-700 active:scale-95"
         >
           <Plus size={18} />
           New Data Recovery
