@@ -13,6 +13,7 @@ import {
   Settings,
   SlidersHorizontal,
   HardDrive,
+  RefreshCcw,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
@@ -20,7 +21,8 @@ const mainLinks = [
   { label: "Dashboard", path: "/", icon: LayoutDashboard },
   { label: "Job Registerations", path: "/jobs", icon: Wrench, count: "47" },
   { label: "Customer Registerations", path: "/customers", icon: Users },
-  {label: "Data Recovery",path: "/data-recovery",icon: HardDrive, }, 
+  {label: "Data Recovery",path: "/data-recovery",icon: HardDrive, },
+  { label: "Replacement", path: "/replacement", icon: RefreshCcw }, 
   // {label: "Master Setup",path: "/master-setup",icon: Settings,},
   {label: "Master Setting",path: "/master-setting",icon: SlidersHorizontal,},
   // { label: "WhatsApp", path: "/whatsapp", icon: MessageCircle },

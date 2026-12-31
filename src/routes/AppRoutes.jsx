@@ -33,7 +33,9 @@ import DataRecoveryList from "../pages/datarecovery/DataRecoveryList";
 import UpdateDataRecovery from "../pages/datarecovery/UpdateDataRecovery";
 import ViewDataRecovery from "../pages/datarecovery/ViewDataRecovery";
 
-// import ProductReplacement from "../pages/jobs/ProductReplacement";
+import Replacement from "../pages/replacement/Replacement";
+import ReplacementList from "../pages/replacement/ReplacementList";
+
 import Inventory from "../pages/partsandinventory/Inventory";
 import MasterSetup from "../pages/master/mastersetup/MasterSetup";
 import MasterDetails from "../pages/master/masterdetails/MasterDetails";
@@ -47,7 +49,6 @@ const pageInfo = {
   "/jobs": "Repair Jobs",
   "/jobs-new": "New Job",
   "/jobs/:id": "Job Details",
-  // "/product-replacement": "Product Replacement",
   "/customers": "Customers",
   "/customers/new": "Add Customer",
   "/master-setup": "Master Setup",
@@ -151,7 +152,9 @@ function Shell() {
             <Route path="/jobs" element={<Jobs />} />
             <Route path="/jobs-new" element={<NewJobs />} />
             <Route path="/jobs/:id" element={<JobView />} />
-            {/* <Route  path="/product-replacement"  element={<ProductReplacement />}/> */}
+            
+            <Route path="/replacement" element={<ReplacementList />} />
+            <Route path="/replacement/new" element={<Replacement />} />
 
             <Route  path="/data-recovery/new"  element={<NewDataRecovery />}/>
             <Route path="/data-recovery" element={<DataRecoveryList />} />
