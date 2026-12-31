@@ -364,6 +364,7 @@ const dueClass = (j) =>
 
 /* ---------- page ---------- */
 export default function Jobs() {
+  const navigate = useNavigate();
   const showToast = useToast();
   // const [jobsList, setJobsList] = useState([]);
 
