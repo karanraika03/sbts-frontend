@@ -11,13 +11,17 @@ export const createProductPlacement = async (payload) => {
 
 
 
-// GET Product Replacement List
+// // GET Product Replacement List
 export const getProductPlacementList = async (params = {}) => {
   const response = await http.get("/api/ProductPlacement/list", {
     params: {
-      pageSize: params.pageSize ?? 1000,
+      pageSize: params.pageSize ?? 10,
       pageNumber: params.pageNumber ?? 1,
       searchKey: params.searchKey ?? "",
+      status: params.status || undefined,
+      customerId: params.customerId || undefined,
+      productId: params.productId || undefined,
+      staffId: params.staffId || undefined,
     },
   });
 

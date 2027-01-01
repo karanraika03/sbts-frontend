@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+
 import {
   Plus,
   Search,
@@ -12,21 +14,24 @@ import {
   Laptop,
 } from "lucide-react";
 
+import {
+  getCustomerDropdown,
+  getProductTypes,
+  getAllJobStatus,
+} from "../../services/JobService";
+
+import {
+  getProductPlacementList,
+  deleteProductPlacement,
+} from "../../services/ReplacementService";
+
 import PageHeader from "../../components/PageHeader";
 import ConfirmDialog from "../../components/ConfirmDialog";
-import { getProductPlacementList,deleteProductPlacement } from "../../services/ReplacementService";
 
 /* ---------- helpers ---------- */
 
 const replacementNo = (item) => {
-  const number =
-    item?.srNo ??
-    item?.SrNo ??
-    item?.replacementNo ??
-    item?.id ??
-    item?.Id ??
-    "-";
-
+  const number = item?.srNo ?? item?.id ?? "-";
   return /^\d+$/.test(String(number)) ? `#${number}` : String(number);
 };
 
@@ -44,74 +49,6 @@ const formatDate = (value) => {
   });
 };
 
-// API response se array nikalna
-const getRows = (response) => {
-  if (Array.isArray(response)) return response;
-
-  const possibleArrays = [
-    response?.data,
-    response?.data?.data,
-    response?.data?.items,
-    response?.data?.records,
-    response?.data?.result,
-    response?.data?.list,
-    response?.items,
-    response?.records,
-    response?.result,
-    response?.list,
-    response?.obj,
-  ];
-
-  return possibleArrays.find(Array.isArray) || [];
-};
-
-// API fields ko existing UI fields mein convert karna
-
-const normalizeReplacement = (item) => ({
-  ...item,
-
-  id: item.id ?? item.Id,
-
-  srNo: item.srNo ?? item.SrNo,
-
-  replacementNo: item.srNo ?? item.id,
-
-  customerName:
-    item.customer ??
-    item.customerName ??
-    "—",
-
-  mobile:
-    item.mobileNo ??
-    item.mobileNumber ??
-    item.mobile ??
-    "—",
-
-  device:
-    item.productDetail ??
-    item.productName ??
-    item.device ??
-    "—",
-
-  issue:
-    item.technicalProblem ??
-    item.issue ??
-    "—",
-
-  date:
-    item.deliveryDate ??
-    item.dateOfDelivery ??
-    item.date ??
-    "",
-
-  status:
-    item.statusN ??
-    item.statusName ??
-    item.status ??
-    "Pending",
-});
-
-
 /* ---------- page ---------- */
 
 export default function ReplacementList() {
@@ -127,7 +64,10 @@ export default function ReplacementList() {
   const [customerFilter, setCustomerFilter] = useState("");
   const [productFilter, setProductFilter] = useState("");
 
-  const [selected, setSelected] = useState(null);
+  const [statusOptions, setStatusOptions] = useState([]);
+  const [customerOptions, setCustomerOptions] = useState([]);
+  const [productOptions, setProductOptions] = useState([]);
+
   const [replacementToDelete, setReplacementToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -135,126 +75,188 @@ export default function ReplacementList() {
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState("");
 
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [totalRecords, setTotalRecords] = useState(0);
 
-  /* ---------- GET API ---------- */
+  /* ---------- dropdown APIs ---------- */
 
   useEffect(() => {
-    let isMounted = true;
-
-    const fetchReplacementList = async () => {
+    const loadDropdowns = async () => {
       try {
-        setLoading(true);
-        setApiError("");
+        const [statusRes, customerRes, productRes] =
+          await Promise.all([
+            getAllJobStatus(),
+            getCustomerDropdown(),
+            getProductTypes(),
+          ]);
 
-        const response = await getProductPlacementList({
-          pageSize: 1000,
-          pageNumber: 1,
-          searchKey: "",
-        });
+        setStatusOptions(
+          Array.isArray(statusRes?.data) ? statusRes.data : []
+        );
 
-        console.log("Replacement List API Response:", response);
+        setCustomerOptions(
+          Array.isArray(customerRes) ? customerRes : []
+        );
 
-        const rows = getRows(response);
-
-        if (isMounted) {
-          setReplacementList(rows.map(normalizeReplacement));
-        }
+        setProductOptions(
+          Array.isArray(productRes) ? productRes : []
+        );
       } catch (error) {
-        console.error("Replacement List API Error:", error);
-
-        if (isMounted) {
-          setApiError(
-            error?.response?.data?.message ||
-            error?.response?.data?.Message ||
-            error?.message ||
-            "Replacement list load nahi ho saki."
-          );
-
-          setReplacementList([]);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-          setRefreshing(false);
-        }
+        console.error("Replacement Dropdown Error:", error);
       }
     };
 
-    fetchReplacementList();
+    loadDropdowns();
+  }, []);
 
-    return () => {
-      isMounted = false;
-    };
-  }, [refreshKey]);
+  /* ---------- replacement list API ---------- */
 
-  /* ---------- filter options ---------- */
+  const loadReplacementList = useCallback(async () => {
+    try {
+      setLoading(true);
+      setApiError("");
 
-  const statusOptions = useMemo(
-    () =>
-      [...new Set(replacementList.map((item) => item.status).filter(Boolean))],
-    [replacementList]
-  );
+      const response = await getProductPlacementList({
+        pageSize,
+        pageNumber,
+        searchKey: search.trim(),
+        status: statusFilter,
+        customerId: customerFilter,
+        productId: productFilter,
+      });
 
-  const customerOptions = useMemo(
-    () =>
-      [...new Set(replacementList.map((item) => item.customerName).filter(Boolean))],
-    [replacementList]
-  );
+      console.log("REPLACEMENT LIST RESPONSE:", response);
 
-  const productOptions = useMemo(
-    () =>
-      [...new Set(replacementList.map((item) => item.device).filter(Boolean))],
-    [replacementList]
-  );
+      // API response se list nikaalna
+      const records = Array.isArray(response)
+        ? response
+        : Array.isArray(response?.data)
+        ? response.data
+        : Array.isArray(response?.data?.data)
+        ? response.data.data
+        : Array.isArray(response?.items)
+        ? response.items
+        : Array.isArray(response?.data?.items)
+        ? response.data.items
+        : Array.isArray(response?.records)
+        ? response.records
+        : [];
 
-  /* ---------- search and filters ---------- */
+      // Dropdown IDs se names match karna
+      const formattedRecords = records.map((item) => {
+        const statusId =
+          item.statusId ??
+          item.status ??
+          item.statusID;
 
-  const filteredList = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
+        const customerId =
+          item.customerId ??
+          item.customerID;
 
-    return replacementList.filter((item) => {
-      const matchesSearch =
-        !keyword ||
-        String(item.replacementNo || replacementNo(item)).toLowerCase().includes(keyword) ||
-        String(item.customerName || "").toLowerCase().includes(keyword) ||
-        String(item.mobile || "").includes(keyword) ||
-        String(item.device || "").toLowerCase().includes(keyword) ||
-        String(item.issue || "").toLowerCase().includes(keyword);
+        const productId =
+          item.productId ??
+          item.productTypeId ??
+          item.productID;
 
-      const matchesStatus =
-        !statusFilter || String(item.status) === statusFilter;
+        const statusName =
+          item.statusName ||
+          item.statusDetail ||
+          statusOptions.find(
+            (option) => String(option.id) === String(statusId)
+          )?.name ||
+          (typeof item.status === "string" ? item.status : "Pending");
 
-      const matchesCustomer =
-        !customerFilter || String(item.customerName) === customerFilter;
+        const customerName =
+          item.customerName ||
+          item.customer ||
+          item.customerDetail ||
+          customerOptions.find(
+            (option) => String(option.id) === String(customerId)
+          )?.name ||
+          "—";
 
-      const matchesProduct =
-        !productFilter || String(item.device) === productFilter;
+        const device =
+          item.device ||
+          item.productDetail ||
+          item.productName ||
+          item.product ||
+          productOptions.find(
+            (option) => String(option.id) === String(productId)
+          )?.name ||
+          "—";
 
-      return (
-        matchesSearch &&
-        matchesStatus &&
-        matchesCustomer &&
-        matchesProduct
+        return {
+          ...item,
+          customerName,
+          mobile:
+            item.mobile ||
+            item.mobileNumber ||
+            item.mobileNo ||
+            "—",
+          device,
+          issue:
+            item.issue ||
+            item.technicalProblem ||
+            item.problem ||
+            "—",
+          
+          date: item.deliveryDate || item.date || "—",
+          status: statusName,
+        };
+      });
+
+      setReplacementList(formattedRecords);
+
+      const count =
+        response?.totalRecords ??
+        response?.totalCount ??
+        response?.total ??
+        response?.data?.totalRecords ??
+        response?.data?.totalCount ??
+        response?.data?.total ??
+        response?.data?.pagination?.totalRecords ??
+        formattedRecords.length;
+
+      setTotalRecords(Number(count) || 0);
+    } catch (error) {
+      console.error("Replacement List API Error:", error);
+
+      setApiError(
+        error?.response?.data?.message ||
+        error?.response?.data?.Message ||
+        error?.message ||
+        "Replacement list load nahi ho saki."
       );
-    });
+
+      setReplacementList([]);
+      setTotalRecords(0);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   }, [
-    replacementList,
+    pageSize,
+    pageNumber,
     search,
     statusFilter,
     customerFilter,
     productFilter,
+    statusOptions,
+    customerOptions,
+    productOptions,
   ]);
+
+  useEffect(() => {
+    loadReplacementList();
+  }, [loadReplacementList]);
+
+  /* ---------- pagination ---------- */
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredList.length / pageSize)
+    Math.ceil(totalRecords / pageSize)
   );
 
-  const paginatedList = filteredList.slice(
-    (pageNumber - 1) * pageSize,
-    pageNumber * pageSize
-  );
+  const paginatedList = replacementList;
 
   /* ---------- actions ---------- */
 
@@ -266,49 +268,41 @@ export default function ReplacementList() {
     navigate(`/replacement/edit/${encodeURIComponent(item.id)}`);
   };
 
- 
-const confirmDelete = async () => {
-  if (!replacementToDelete || deleting) return;
+  const confirmDelete = async () => {
+    if (!replacementToDelete || deleting) return;
 
-  try {
-    setDeleting(true);
-    setApiError("");
+    try {
+      setDeleting(true);
+      setApiError("");
 
-    const response = await deleteProductPlacement(
-      replacementToDelete.id
-    );
-
-    console.log("Delete Replacement Response:", response);
-
-    if (response?.success === false) {
-      throw new Error(
-        response?.message || "Replacement delete nahi hua."
+      const response = await deleteProductPlacement(
+        replacementToDelete.id
       );
+
+      console.log("DELETE REPLACEMENT RESPONSE:", response);
+
+      if (response?.success === false) {
+        throw new Error(
+          response?.message || "Replacement delete nahi hua."
+        );
+      }
+
+      setReplacementToDelete(null);
+
+      await loadReplacementList();
+    } catch (error) {
+      console.error("Delete Replacement Error:", error);
+
+      setApiError(
+        error?.response?.data?.message ||
+        error?.response?.data?.Message ||
+        error?.message ||
+        "Replacement delete nahi ho saka."
+      );
+    } finally {
+      setDeleting(false);
     }
-
-    // API se delete hone ke baad list update
-    setReplacementList((current) =>
-      current.filter(
-        (item) =>
-          String(item.id) !== String(replacementToDelete.id)
-      )
-    );
-
-    setReplacementToDelete(null);
-  } catch (error) {
-    console.error("Delete Replacement Error:", error);
-
-    setApiError(
-      error?.response?.data?.message ||
-      error?.response?.data?.Message ||
-      error?.message ||
-      "Replacement delete nahi ho saka."
-    );
-  } finally {
-    setDeleting(false);
-  }
-};
-
+  };
 
   const clearFilters = () => {
     setSearch("");
@@ -320,8 +314,10 @@ const confirmDelete = async () => {
 
   const refreshList = () => {
     setRefreshing(true);
-    setRefreshKey((previous) => previous + 1);
+    loadReplacementList();
   };
+
+  /* ---------- UI ---------- */
 
   return (
     <div>
@@ -407,8 +403,8 @@ const confirmDelete = async () => {
                 <option value="">All</option>
 
                 {options.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
+                  <option key={option.id} value={option.id}>
+                    {option.name}
                   </option>
                 ))}
               </select>
@@ -480,8 +476,7 @@ const confirmDelete = async () => {
               title="Refresh replacements"
               aria-label="Refresh replacements"
               onClick={refreshList}
-              disabled={refreshing}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-violet-100 bg-white text-violet-600 shadow-sm transition hover:bg-violet-50 disabled:opacity-60"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-violet-100 bg-white text-violet-600 shadow-sm transition hover:bg-violet-50"
             >
               <RefreshCw
                 size={15}
@@ -495,9 +490,9 @@ const confirmDelete = async () => {
       {/* API ERROR */}
 
       {apiError && (
-        <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-600">
+        <p className="mb-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-600">
           {apiError}
-        </div>
+        </p>
       )}
 
       {/* TABLE */}
@@ -541,17 +536,39 @@ const confirmDelete = async () => {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center">
-                    <div className="flex items-center justify-center gap-2 text-sm text-violet-600">
-                      <Loader2 size={18} className="animate-spin" />
-                      Loading replacements...
+                  <td
+                    colSpan={7}
+                    className="py-12 text-center text-sm text-slate-500"
+                  >
+                    <Loader2
+                      className="mr-2 inline animate-spin"
+                      size={18}
+                    />
+                    Loading replacements...
+                  </td>
+                </tr>
+              ) : paginatedList.length === 0 ? (
+                <tr>
+                  <td colSpan={7}>
+                    <div className="fade-in flex flex-col items-center justify-center p-12 text-center">
+                      <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-500">
+                        <Laptop size={27} />
+                      </div>
+
+                      <p className="text-sm font-semibold text-slate-600">
+                        No replacement records found.
+                      </p>
+
+                      <p className="mt-1 text-xs text-slate-400">
+                        Replacement records will appear here after API integration.
+                      </p>
                     </div>
                   </td>
                 </tr>
               ) : (
                 paginatedList.map((item, index) => (
                   <tr
-                    key={item.id ?? index}
+                    key={item.id}
                     onClick={() => openDetails(item)}
                     style={{
                       animationDelay: `${Math.min(index, 12) * 45}ms`,
@@ -631,22 +648,6 @@ const confirmDelete = async () => {
               )}
             </tbody>
           </table>
-
-          {!loading && paginatedList.length === 0 && (
-            <div className="fade-in flex flex-col items-center justify-center p-12 text-center">
-              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-500">
-                <Laptop size={27} />
-              </div>
-
-              <p className="text-sm font-semibold text-slate-600">
-                No replacement records found.
-              </p>
-
-              <p className="mt-1 text-xs text-slate-400">
-                Replacement records will appear here after API integration.
-              </p>
-            </div>
-          )}
         </div>
 
         {/* PAGINATION */}
@@ -663,7 +664,7 @@ const confirmDelete = async () => {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={pageNumber <= 1}
+              disabled={pageNumber <= 1 || loading}
               onClick={() =>
                 setPageNumber((page) => Math.max(1, page - 1))
               }
@@ -678,7 +679,7 @@ const confirmDelete = async () => {
 
             <button
               type="button"
-              disabled={pageNumber >= totalPages}
+              disabled={pageNumber >= totalPages || loading}
               onClick={() =>
                 setPageNumber((page) =>
                   Math.min(totalPages, page + 1)
