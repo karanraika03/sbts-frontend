@@ -21,7 +21,9 @@ import {
   getCustomerList,
   getCustomerById,
   deleteCustomer,
+  toggleCustomerFavourite,
 } from "../../services/CustomerService";
+import { getJobList } from "../../services/JobService";
 import { useToast } from "../../context/ToastContext";
 import ConfirmDialog from "../../components/ConfirmDialog";
 
@@ -155,40 +157,43 @@ function CustomerStatus({ isActive }) {
 }
 
 /* Compact icon buttons (table) */
-function IconActions({ onView, onEdit, onDelete, deleting }) {
+function IconActions({
+  onView,
+  onEdit,
+  onDelete,
+  onFavourite,
+  favourite,
+  deleting,
+}) {
   return (
     <div className="flex items-center justify-end gap-1.5">
       <button
         type="button"
-        onClick={onView}
-        title="View details"
-        aria-label="View details"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600 ring-1 ring-inset ring-violet-100 transition duration-200 hover:bg-violet-600 hover:text-white hover:shadow-md hover:shadow-violet-200 active:scale-95"
+        onClick={onFavourite}
+        title={favourite ? "Remove Favourite" : "Add Favourite"}
+        className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${
+          favourite
+            ? "bg-amber-50 text-amber-500"
+            : "bg-slate-50 text-slate-400"
+        }`}
       >
-        <Eye size={16} strokeWidth={1.8} />
+        <Star size={16} fill={favourite ? "currentColor" : "none"} />
       </button>
-      <button
-        type="button"
-        onClick={onEdit}
-        title="Edit customer"
-        aria-label="Edit customer"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-50 text-slate-600 ring-1 ring-inset ring-slate-200 transition duration-200 hover:bg-violet-600 hover:text-white hover:ring-violet-600 hover:shadow-md hover:shadow-violet-200 active:scale-95"
-      >
-        <Pencil size={16} strokeWidth={1.8} />
+
+      <button type="button" onClick={onView} title="View details"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+        <Eye size={16} />
       </button>
-      <button
-        type="button"
-        onClick={onDelete}
-        disabled={deleting}
+
+      <button type="button" onClick={onEdit} title="Edit customer"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-50 text-slate-600">
+        <Pencil size={16} />
+      </button>
+
+      <button type="button" onClick={onDelete} disabled={deleting}
         title="Delete customer"
-        aria-label="Delete customer"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-100 transition hover:bg-rose-600 hover:text-white hover:ring-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {deleting ? (
-          <Loader2 size={16} className="animate-spin" />
-        ) : (
-          <Trash2 size={16} strokeWidth={1.8} />
-        )}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+        {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
       </button>
     </div>
   );
@@ -444,7 +449,7 @@ export default function CustomerList() {
       if (favourite !== "") params.favourite = Number(favourite);
 
       const response = await getCustomerList(params);
-
+      
       const rows = getCustomerRows(response);
       setCustomers(rows.map(normalizeCustomer));
       setTotalPages(
@@ -491,6 +496,47 @@ export default function CustomerList() {
     setDeleteError("");
     setCustomerToDelete(customer);
   };
+
+
+const handleFavourite = async (customer) => {
+  try {
+    const response = await getJobList({
+      pageSize: 100,
+      pageNumber: 1,
+    });
+
+    console.log("CUSTOMER:", customer);
+    console.log("JOB API RESPONSE:", response);
+    console.log("JOB DATA:", response?.data);
+
+    const jobs = (response?.data || []).filter(
+      (job) =>
+        Number(job.customerId) === Number(customer.id)
+    );
+
+    console.log("MATCHING JOBS:", jobs);
+
+    if (!jobs.length) {
+      showToast("Is customer ki koi job nahi mili.");
+      return;
+    }
+
+    const job = jobs[0];
+
+    const result = await toggleCustomerFavourite(
+      job.id,
+      customer.id
+    );
+
+    console.log("FAVOURITE RESPONSE:", result);
+
+    await fetchCustomers();
+
+  } catch (error) {
+    console.error("Favourite Error:", error);
+    showToast("Favourite update nahi hua.");
+  }
+};
 
   const confirmDeleteCustomer = async () => {
     if (!customerToDelete) return;
@@ -748,6 +794,8 @@ export default function CustomerList() {
                           onView={() => setViewingCustomer(customer)}
                           onEdit={() => editCustomer(customer)}
                           onDelete={() => handleDeleteCustomer(customer)}
+                          onFavourite={() => handleFavourite(customer)}
+                          favourite={isActiveValue(customer.isFavourite)}
                           deleting={deletingCustomerId === customer.id}
                         />
                       </td>

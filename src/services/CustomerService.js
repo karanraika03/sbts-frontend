@@ -93,3 +93,18 @@ export const checkMobileExists = async (mobileNo, customerId = null) => {
 
   return response.data;
 };
+
+export const toggleCustomerFavourite = async (jobId, customerId) => {
+  const response = await http.post(
+    "/api/JSONQuery/togglefavouritecustomerfromjob",
+    null,
+    {
+      params: {
+        id: jobId,
+        customerId: customerId,
+      },
+    },
+  );
+
+  return response.data;
+};

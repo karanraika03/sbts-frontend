@@ -35,6 +35,8 @@ import ViewDataRecovery from "../pages/datarecovery/ViewDataRecovery";
 
 import Replacement from "../pages/replacement/Replacement";
 import ReplacementList from "../pages/replacement/ReplacementList";
+import ViewReplacement from "../pages/replacement/ViewReplacement";
+import UpdateReplacement from "../pages/replacement/UpdateReplacement";
 
 import Inventory from "../pages/partsandinventory/Inventory";
 import MasterSetup from "../pages/master/mastersetup/MasterSetup";
@@ -155,6 +157,9 @@ function Shell() {
             
             <Route path="/replacement" element={<ReplacementList />} />
             <Route path="/replacement/new" element={<Replacement />} />
+            <Route  path="/replacement/view/:id"  element={<ViewReplacement />}/>
+            <Route  path="/replacement/edit/:id"  element={<UpdateReplacement />}/>
+
 
             <Route  path="/data-recovery/new"  element={<NewDataRecovery />}/>
             <Route path="/data-recovery" element={<DataRecoveryList />} />

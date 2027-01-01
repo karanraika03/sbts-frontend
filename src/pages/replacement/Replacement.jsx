@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -21,6 +20,7 @@ import {
   getProductTypes,
   getCustomerByMobile,
 } from "../../services/JobService";
+import { createProductPlacement } from "../../services/ReplacementService";
 import { useToast } from "../../context/ToastContext";
 
 /* ---------- constants ---------- */
@@ -654,54 +654,113 @@ export default function Replacement() {
 
   /* ---------- validation ---------- */
 
-  const validate = () => {
-    const e = {};
+const validate = () => {
+  const e = {};
 
-    if (!/^\d{10}$/.test(f.mobile)) {
-      e.mobile = "Enter a 10 digit mobile number";
-    }
+  if (!/^\d{10}$/.test(f.mobile)) {
+    e.mobile = "Enter a 10 digit mobile number";
+  }
 
-    if (!f.customerId) {
-      e.customerId = "Select a customer";
-    }
+  if (!f.customerId) {
+    e.customerId = "Select a customer";
+  }
 
-    if (!f.name.trim()) {
-      e.name = "Customer name is required";
-    }
+  if (!f.name.trim()) {
+    e.name = "Customer name is required";
+  }
 
-    if (f.device === "") {
-      e.device = "Select a product type";
-    }
+  if (!f.device.trim()) {
+    e.device = "Enter device details";
+  }
 
-    if (!f.model.trim()) {
-      e.model = "Model detail is required";
-    }
+  if (!f.notes.trim()) {
+    e.notes = "Enter issue details";
+  }
 
-    if (!f.issues.length) {
-      e.issues = "Select at least one issue";
-    }
+  if (!f.date) {
+    e.date = "Select an estimate date";
+  }
 
-    if (!f.date) {
-      e.date = "Select an estimate date";
-    }
+  setErrors(e);
 
-    setErrors(e);
-
-    return Object.keys(e).length === 0;
-  };
+  return Object.keys(e).length === 0;
+};
 
   /* ---------- save (API not connected yet) ---------- */
 
-  const handleSave = (event) => {
-    event?.preventDefault();
+const [saving, setSaving] = useState(false);
 
-    if (!validate()) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+const handleSave = async (event) => {
+  event?.preventDefault();
+
+  if (saving) return;
+
+  if (!validate()) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  const payload = {
+    srNo: 0,
+    customerId: Number(f.customerId),
+    product: f.device.trim(),
+    modelConfi: "",
+    product: f.device.trim(),
+    issue: f.notes.trim(),
+    modelDetail: "",
+    modelCondition: "",
+    modalCompany: "",
+    extraItem: f.extras || "",
+    remark: "",
+    totalEstimatedCost: Number(estimate || 0),
+    technicalProblem: f.notes.trim(),
+    repairCost: Number(f.repairCost || 0),
+    advance: Number(f.advance || 0),
+    balance: Number(balance || 0),
+    status: 0,
+    isActive: 1,
+    dateOfDelivery: new Date(`${f.date}T00:00:00`).toISOString(),
+    getJobItems: parts.map((part, index) => ({
+      srNo: index + 1,
+      technicalProblem: f.notes.trim(),
+      customerView: f.notes.trim(),
+      partName: part.partName.trim(),
+      partNumber: "",
+      qrCodePath: "",
+      // qrPath: "",
+      qrPath: null,
+      partRepairCost: 0,
+      partCost: Number(part.partCost || 0),
+    })),
+  };
+
+  try {
+    setSaving(true);
+
+    const response = await createProductPlacement(payload);
+
+    console.log("API Response:", response);
+
+    if (response?.success === false) {
+      showToast(response?.message || "Replacement save nahi hua");
       return;
     }
 
-    showToast("Replacement form is ready. API will be connected later.");
-  };
+    showToast(response?.message || "Replacement saved successfully");
+
+    setF(initial);
+    setParts([newPart()]);
+    setErrors({});
+  } catch (error) {
+    console.error("Save Error:", error.response?.data || error);
+
+    showToast(
+      error.response?.data?.message || "Replacement save nahi hua"
+    );
+  } finally {
+    setSaving(false);
+  }
+};
 
   const errCls =
     "nj-err mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-red-600";
@@ -1233,11 +1292,12 @@ export default function Replacement() {
             </button>
 
             <button
-              type="button"
-              onClick={handleSave}
-              className="rounded-full bg-violet-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-200 transition duration-200 hover:-translate-y-0.5 hover:bg-violet-700 hover:shadow-xl active:scale-95"
+             type="button"
+             onClick={handleSave}
+             disabled={saving}
+             className="rounded-full bg-violet-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-200 transition duration-200 hover:-translate-y-0.5 hover:bg-violet-700 hover:shadow-xl active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Save Replacement
+              {saving ? "Saving..." : "Save Replacement"}
             </button>
           </div>
         </div>
@@ -1305,7 +1365,7 @@ export default function Replacement() {
                 //   ["Issue", issueText || "-"],
                   ["Device", f.device || "-"],
                   ["Issue", f.notes || "-"],
-                  ["Extra item", extraText],
+                  // ["Extra item", extraText],
                   ["Amount", money(estimate), true],
                 ].map(([key, value, bold]) => (
                   <div key={key} className="flex gap-2">

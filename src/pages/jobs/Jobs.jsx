@@ -903,72 +903,153 @@ const editJob = (job) => {
     };
   }, [verificationCode, verificationJob]);
 
+  // const handleStatusUpdate = async () => {
+  //   if (
+  //     !codeVerified ||
+  //     !verificationJob ||
+  //     !verificationStatus ||
+  //     statusUpdating
+  //   ) {
+  //     return;
+  //   }
+
+  //   const selectedStatus = closingStatuses.find(
+  //     (option) => String(option.value) === String(verificationStatus),
+  //   );
+  //   if (!selectedStatus) {
+  //     setClosingStatusesError("Select a valid closing status.");
+  //     return;
+  //   }
+
+  //   try {
+  //     setStatusUpdating(true);
+  //     const response = await updateJobStatus(
+  //       verificationJob.id,
+  //       selectedStatus.value,
+  //     );
+  //     const updateResult = response?.success;
+  //     if (
+  //       updateResult !== true &&
+  //       updateResult?.result !== true &&
+  //       updateResult?.isCompletedSuccessfully !== true
+  //     ) {
+  //       throw new Error(
+  //         response?.message ||
+  //           updateResult?.exception ||
+  //           "Unable to update job status.",
+  //       );
+  //     }
+
+  //     setJobsList((current) =>
+  //       current.map((job) =>
+  //         job.id === verificationJob.id
+  //           ? {
+  //               ...job,
+  //               status: selectedStatus.label,
+  //               statusId: selectedStatus.value,
+  //             }
+  //           : job,
+  //       ),
+  //     );
+  //     showToast("Job status updated successfully.");
+  //     setJobsRetry((attempt) => attempt + 1);
+  //     setVerificationJob(null);
+  //   } catch (error) {
+  //     console.error(
+  //       "Update Job Status API Error:",
+  //       error.response?.data || error,
+  //     );
+  //     setVerificationError(
+  //       error.response?.data?.message ||
+  //         error.response?.data?.title ||
+  //         error.message ||
+  //         "Unable to update job status. Please try again.",
+  //     );
+  //   } finally {
+  //     setStatusUpdating(false);
+  //   }
+  // };
+
   const handleStatusUpdate = async () => {
-    if (
-      !codeVerified ||
-      !verificationJob ||
-      !verificationStatus ||
-      statusUpdating
-    ) {
-      return;
-    }
+  // OTP exactly 6 digits hona chahiye
+  if (!/^\d{6}$/.test(String(verificationCode).trim())) {
+    setVerificationError("Please enter a valid 6 digit OTP.");
+    setCodeVerified(false);
+    return;
+  }
 
-    const selectedStatus = closingStatuses.find(
-      (option) => String(option.value) === String(verificationStatus),
+  if (
+    !codeVerified ||
+    !verificationJob ||
+    !verificationStatus ||
+    statusUpdating
+  ) {
+    return;
+  }
+
+  const selectedStatus = closingStatuses.find(
+    (option) => String(option.value) === String(verificationStatus),
+  );
+
+  if (!selectedStatus) {
+    setClosingStatusesError("Select a valid closing status.");
+    return;
+  }
+
+  try {
+    setStatusUpdating(true);
+
+    const response = await updateJobStatus(
+      verificationJob.id,
+      selectedStatus.value,
     );
-    if (!selectedStatus) {
-      setClosingStatusesError("Select a valid closing status.");
-      return;
+
+    const updateResult = response?.success;
+
+    if (
+      updateResult !== true &&
+      updateResult?.result !== true &&
+      updateResult?.isCompletedSuccessfully !== true
+    ) {
+      throw new Error(
+        response?.message ||
+          updateResult?.exception ||
+          "Unable to update job status.",
+      );
     }
 
-    try {
-      setStatusUpdating(true);
-      const response = await updateJobStatus(
-        verificationJob.id,
-        selectedStatus.value,
-      );
-      const updateResult = response?.success;
-      if (
-        updateResult !== true &&
-        updateResult?.result !== true &&
-        updateResult?.isCompletedSuccessfully !== true
-      ) {
-        throw new Error(
-          response?.message ||
-            updateResult?.exception ||
-            "Unable to update job status.",
-        );
-      }
+    setJobsList((current) =>
+      current.map((job) =>
+        job.id === verificationJob.id
+          ? {
+              ...job,
+              status: selectedStatus.label,
+              statusId: selectedStatus.value,
+            }
+          : job,
+      ),
+    );
 
-      setJobsList((current) =>
-        current.map((job) =>
-          job.id === verificationJob.id
-            ? {
-                ...job,
-                status: selectedStatus.label,
-                statusId: selectedStatus.value,
-              }
-            : job,
-        ),
-      );
-      showToast("Job status updated successfully.");
-      setJobsRetry((attempt) => attempt + 1);
-      setVerificationJob(null);
-    } catch (error) {
-      console.error(
-        "Update Job Status API Error:",
-        error.response?.data || error,
-      );
-      setVerificationError(
-        error.response?.data?.message ||
-          error.response?.data?.title ||
-          error.message ||
-          "Unable to update job status. Please try again.",
-      );
-    } finally {
-      setStatusUpdating(false);
-    }
-  };
+    showToast("Job status updated successfully.");
+    setJobsRetry((attempt) => attempt + 1);
+    setVerificationJob(null);
+  } catch (error) {
+    console.error(
+      "Update Job Status API Error:",
+      error.response?.data || error,
+    );
+
+    setVerificationError(
+      error.response?.data?.message ||
+        error.response?.data?.title ||
+        error.message ||
+        "Unable to update job status. Please try again.",
+    );
+  } finally {
+    setStatusUpdating(false);
+  }
+};
+
 
   return (
     <div>
@@ -1553,7 +1634,7 @@ const editJob = (job) => {
                 .
               </p>
 
-              <label className="block">
+              {/* <label className="block">
                 <span className="mb-2 block text-sm font-semibold text-slate-700">
                   Verification Code
                 </span>
@@ -1573,8 +1654,38 @@ const editJob = (job) => {
                   className="h-14 w-full rounded-xl border border-slate-200 px-4 text-lg text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
                   disabled={verificationLoading}
                 />
-              </label>
+              </label> */}
 
+                <label className="block">
+                <span className="mb-2 block text-sm font-semibold text-slate-700">
+                  Verification Code (6 Digits)
+                </span>
+              
+                <input
+                  autoFocus
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={verificationCode}
+                  onChange={(event) => {
+                    const value = event.target.value
+                      .replace(/\D/g, "")
+                      .slice(0, 6);
+              
+                    verificationRequestRef.current += 1;
+                    setVerificationCode(value);
+                    setVerificationError("");
+                    setCodeVerified(false);
+                    setVerificationStatus("");
+                    setVerificationLoading(false);
+                  }}
+                  placeholder="Enter 6 digit OTP"
+                  autoComplete="one-time-code"
+                  className="h-14 w-full rounded-xl border border-slate-200 px-4 text-lg text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
+                  disabled={verificationLoading}
+                />
+              </label>
+              
               {verificationLoading && (
                 <div
                   role="status"

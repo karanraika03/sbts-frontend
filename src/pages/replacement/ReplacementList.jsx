@@ -1,5 +1,4 @@
-
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -11,21 +10,29 @@ import {
   RefreshCw,
   Loader2,
   Laptop,
-  RefreshCcw,
 } from "lucide-react";
 
 import PageHeader from "../../components/PageHeader";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import { getProductPlacementList,deleteProductPlacement } from "../../services/ReplacementService";
 
 /* ---------- helpers ---------- */
 
 const replacementNo = (item) => {
-  const number = item?.srNo ?? item?.id ?? "-";
+  const number =
+    item?.srNo ??
+    item?.SrNo ??
+    item?.replacementNo ??
+    item?.id ??
+    item?.Id ??
+    "-";
+
   return /^\d+$/.test(String(number)) ? `#${number}` : String(number);
 };
 
 const formatDate = (value) => {
   if (!value) return "—";
+
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) return String(value);
@@ -37,12 +44,79 @@ const formatDate = (value) => {
   });
 };
 
+// API response se array nikalna
+const getRows = (response) => {
+  if (Array.isArray(response)) return response;
+
+  const possibleArrays = [
+    response?.data,
+    response?.data?.data,
+    response?.data?.items,
+    response?.data?.records,
+    response?.data?.result,
+    response?.data?.list,
+    response?.items,
+    response?.records,
+    response?.result,
+    response?.list,
+    response?.obj,
+  ];
+
+  return possibleArrays.find(Array.isArray) || [];
+};
+
+// API fields ko existing UI fields mein convert karna
+
+const normalizeReplacement = (item) => ({
+  ...item,
+
+  id: item.id ?? item.Id,
+
+  srNo: item.srNo ?? item.SrNo,
+
+  replacementNo: item.srNo ?? item.id,
+
+  customerName:
+    item.customer ??
+    item.customerName ??
+    "—",
+
+  mobile:
+    item.mobileNo ??
+    item.mobileNumber ??
+    item.mobile ??
+    "—",
+
+  device:
+    item.productDetail ??
+    item.productName ??
+    item.device ??
+    "—",
+
+  issue:
+    item.technicalProblem ??
+    item.issue ??
+    "—",
+
+  date:
+    item.deliveryDate ??
+    item.dateOfDelivery ??
+    item.date ??
+    "",
+
+  status:
+    item.statusN ??
+    item.statusName ??
+    item.status ??
+    "Pending",
+});
+
+
 /* ---------- page ---------- */
 
 export default function ReplacementList() {
   const navigate = useNavigate();
 
-  // API connect hone ke baad yahan API ka data aayega.
   const [replacementList, setReplacementList] = useState([]);
 
   const [search, setSearch] = useState("");
@@ -58,6 +132,61 @@ export default function ReplacementList() {
   const [deleting, setDeleting] = useState(false);
 
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState("");
+
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  /* ---------- GET API ---------- */
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchReplacementList = async () => {
+      try {
+        setLoading(true);
+        setApiError("");
+
+        const response = await getProductPlacementList({
+          pageSize: 1000,
+          pageNumber: 1,
+          searchKey: "",
+        });
+
+        console.log("Replacement List API Response:", response);
+
+        const rows = getRows(response);
+
+        if (isMounted) {
+          setReplacementList(rows.map(normalizeReplacement));
+        }
+      } catch (error) {
+        console.error("Replacement List API Error:", error);
+
+        if (isMounted) {
+          setApiError(
+            error?.response?.data?.message ||
+            error?.response?.data?.Message ||
+            error?.message ||
+            "Replacement list load nahi ho saki."
+          );
+
+          setReplacementList([]);
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    };
+
+    fetchReplacementList();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [refreshKey]);
 
   /* ---------- filter options ---------- */
 
@@ -87,7 +216,7 @@ export default function ReplacementList() {
     return replacementList.filter((item) => {
       const matchesSearch =
         !keyword ||
-        String(item.replacementNo || "").toLowerCase().includes(keyword) ||
+        String(item.replacementNo || replacementNo(item)).toLowerCase().includes(keyword) ||
         String(item.customerName || "").toLowerCase().includes(keyword) ||
         String(item.mobile || "").includes(keyword) ||
         String(item.device || "").toLowerCase().includes(keyword) ||
@@ -137,19 +266,49 @@ export default function ReplacementList() {
     navigate(`/replacement/edit/${encodeURIComponent(item.id)}`);
   };
 
-  const confirmDelete = () => {
-    if (!replacementToDelete || deleting) return;
+ 
+const confirmDelete = async () => {
+  if (!replacementToDelete || deleting) return;
 
-    // API connect hone par delete API yahan call hogi.
+  try {
     setDeleting(true);
+    setApiError("");
 
+    const response = await deleteProductPlacement(
+      replacementToDelete.id
+    );
+
+    console.log("Delete Replacement Response:", response);
+
+    if (response?.success === false) {
+      throw new Error(
+        response?.message || "Replacement delete nahi hua."
+      );
+    }
+
+    // API se delete hone ke baad list update
     setReplacementList((current) =>
-      current.filter((item) => item.id !== replacementToDelete.id)
+      current.filter(
+        (item) =>
+          String(item.id) !== String(replacementToDelete.id)
+      )
     );
 
     setReplacementToDelete(null);
+  } catch (error) {
+    console.error("Delete Replacement Error:", error);
+
+    setApiError(
+      error?.response?.data?.message ||
+      error?.response?.data?.Message ||
+      error?.message ||
+      "Replacement delete nahi ho saka."
+    );
+  } finally {
     setDeleting(false);
-  };
+  }
+};
+
 
   const clearFilters = () => {
     setSearch("");
@@ -160,9 +319,8 @@ export default function ReplacementList() {
   };
 
   const refreshList = () => {
-    // API connect hone ke baad yahan GET API call hogi.
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 400);
+    setRefreshKey((previous) => previous + 1);
   };
 
   return (
@@ -322,7 +480,8 @@ export default function ReplacementList() {
               title="Refresh replacements"
               aria-label="Refresh replacements"
               onClick={refreshList}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-violet-100 bg-white text-violet-600 shadow-sm transition hover:bg-violet-50"
+              disabled={refreshing}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-violet-100 bg-white text-violet-600 shadow-sm transition hover:bg-violet-50 disabled:opacity-60"
             >
               <RefreshCw
                 size={15}
@@ -332,6 +491,14 @@ export default function ReplacementList() {
           </div>
         </div>
       </div>
+
+      {/* API ERROR */}
+
+      {apiError && (
+        <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-600">
+          {apiError}
+        </div>
+      )}
 
       {/* TABLE */}
 
@@ -372,89 +539,100 @@ export default function ReplacementList() {
             </thead>
 
             <tbody className="divide-y divide-slate-100">
-              {paginatedList.map((item, index) => (
-                <tr
-                  key={item.id}
-                  onClick={() => openDetails(item)}
-                  style={{
-                    animationDelay: `${Math.min(index, 12) * 45}ms`,
-                  }}
-                  className="row-in group cursor-pointer transition duration-200 hover:bg-violet-50/60"
-                >
-                  <td className="px-3 py-3.5 text-[13px] font-bold text-slate-800 transition group-hover:text-violet-600">
-                    {replacementNo(item)}
-                  </td>
-
-                  <td className="px-3 py-3.5">
-                    <p className="truncate text-[13px] font-bold text-slate-800">
-                      {item.customerName || "—"}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-slate-400">
-                      {item.mobile || "—"}
-                    </p>
-                  </td>
-
-                  <td className="px-3 py-3.5">
-                    <p className="text-[13px] font-semibold text-slate-700">
-                      {item.device || "—"}
-                    </p>
-                  </td>
-
-                  <td className="px-3 py-3.5">
-                    <p className="line-clamp-2 text-[12px] text-slate-500">
-                      {item.issue || "—"}
-                    </p>
-                  </td>
-
-                  <td className="px-3 py-3.5 text-[12px] font-semibold text-slate-600">
-                    {formatDate(item.date)}
-                  </td>
-
-                  <td className="px-3 py-3.5">
-                    <span className="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700">
-                      {item.status || "Pending"}
-                    </span>
-                  </td>
-
-                  <td
-                    className="px-3 py-3.5"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <div className="flex items-center justify-end gap-1.5">
-                      <button
-                        type="button"
-                        title="View replacement"
-                        onClick={() => openDetails(item)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full border border-violet-100 bg-white text-violet-600 shadow-sm transition hover:-translate-y-0.5 hover:bg-violet-600 hover:text-white"
-                      >
-                        <Eye size={15} />
-                      </button>
-
-                      <button
-                        type="button"
-                        title="Edit replacement"
-                        onClick={() => editReplacement(item)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full border border-violet-100 bg-white text-violet-600 shadow-sm transition hover:-translate-y-0.5 hover:bg-violet-600 hover:text-white"
-                      >
-                        <Pencil size={15} />
-                      </button>
-
-                      <button
-                        type="button"
-                        title="Delete replacement"
-                        onClick={() => setReplacementToDelete(item)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full border border-rose-100 bg-white text-rose-600 shadow-sm transition hover:-translate-y-0.5 hover:bg-rose-500 hover:text-white"
-                      >
-                        <Trash2 size={15} />
-                      </button>
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center">
+                    <div className="flex items-center justify-center gap-2 text-sm text-violet-600">
+                      <Loader2 size={18} className="animate-spin" />
+                      Loading replacements...
                     </div>
                   </td>
                 </tr>
-              ))}
+              ) : (
+                paginatedList.map((item, index) => (
+                  <tr
+                    key={item.id ?? index}
+                    onClick={() => openDetails(item)}
+                    style={{
+                      animationDelay: `${Math.min(index, 12) * 45}ms`,
+                    }}
+                    className="row-in group cursor-pointer transition duration-200 hover:bg-violet-50/60"
+                  >
+                    <td className="px-3 py-3.5 text-[13px] font-bold text-slate-800 transition group-hover:text-violet-600">
+                      {replacementNo(item)}
+                    </td>
+
+                    <td className="px-3 py-3.5">
+                      <p className="truncate text-[13px] font-bold text-slate-800">
+                        {item.customerName || "—"}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-400">
+                        {item.mobile || "—"}
+                      </p>
+                    </td>
+
+                    <td className="px-3 py-3.5">
+                      <p className="text-[13px] font-semibold text-slate-700">
+                        {item.device || "—"}
+                      </p>
+                    </td>
+
+                    <td className="px-3 py-3.5">
+                      <p className="line-clamp-2 text-[12px] text-slate-500">
+                        {item.issue || "—"}
+                      </p>
+                    </td>
+
+                    <td className="px-3 py-3.5 text-[12px] font-semibold text-slate-600">
+                      {formatDate(item.date)}
+                    </td>
+
+                    <td className="px-3 py-3.5">
+                      <span className="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700">
+                        {item.status || "Pending"}
+                      </span>
+                    </td>
+
+                    <td
+                      className="px-3 py-3.5"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          title="View replacement"
+                          onClick={() => openDetails(item)}
+                          className="flex h-8 w-8 items-center justify-center rounded-full border border-violet-100 bg-white text-violet-600 shadow-sm transition hover:-translate-y-0.5 hover:bg-violet-600 hover:text-white"
+                        >
+                          <Eye size={15} />
+                        </button>
+
+                        <button
+                          type="button"
+                          title="Edit replacement"
+                          onClick={() => editReplacement(item)}
+                          className="flex h-8 w-8 items-center justify-center rounded-full border border-violet-100 bg-white text-violet-600 shadow-sm transition hover:-translate-y-0.5 hover:bg-violet-600 hover:text-white"
+                        >
+                          <Pencil size={15} />
+                        </button>
+
+                        <button
+                          type="button"
+                          title="Delete replacement"
+                          onClick={() => setReplacementToDelete(item)}
+                          className="flex h-8 w-8 items-center justify-center rounded-full border border-rose-100 bg-white text-rose-600 shadow-sm transition hover:-translate-y-0.5 hover:bg-rose-500 hover:text-white"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
 
-          {paginatedList.length === 0 && (
+          {!loading && paginatedList.length === 0 && (
             <div className="fade-in flex flex-col items-center justify-center p-12 text-center">
               <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-500">
                 <Laptop size={27} />
