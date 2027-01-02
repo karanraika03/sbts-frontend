@@ -34,15 +34,7 @@ const SHOP = {
   phones: ["89010 34555", "99925 34555"],
 };
 
-const ISSUES = [
-  "Dead",
-  "No display",
-  "Keyboard",
-  "Battery",
-  "Charging port",
-  "Slow or hangs",
-  "Other",
-];
+
 const MONTHS = [
   "Jan",
   "Feb",
@@ -288,9 +280,7 @@ export default function NewJobs() {
         const job = response.data;
         setJobRecord(job);
         const technicalProblem = String(job.technicalProblem || "").trim();
-        const issueMatches = ISSUES.filter(
-          (issue) => issue.toLowerCase() === technicalProblem.toLowerCase(),
-        );
+        
         setF((current) => ({
           ...current,
           customerId: String(job.customerId ?? ""),
@@ -303,7 +293,6 @@ export default function NewJobs() {
           configuration: String(job.modelConfi ?? ""),
           condition: String(job.modelCondition ?? ""),
           extras: String(job.extraItem ?? ""),
-          issues: issueMatches,
           notes: technicalProblem,
           advance: String(job.advance ?? ""),
           repairCost: String(job.repairCost ?? ""),
@@ -622,30 +611,7 @@ export default function NewJobs() {
   }
 };
 
-  const toggleIssue = (issue) => {
-    const nextIssues = f.issues.includes(issue)
-      ? f.issues.filter((item) => item !== issue)
-      : [...f.issues, issue];
-    const currentIssueText = f.issues.join(", ");
-    const nextIssueText = nextIssues.join(", ");
-    let extraNotes = f.notes;
 
-    if (currentIssueText && extraNotes.startsWith(currentIssueText)) {
-      const remainder = extraNotes.slice(currentIssueText.length);
-      if (!remainder || remainder.startsWith("\n")) {
-        extraNotes = remainder.replace(/^\n/, "");
-      }
-    }
-
-    setF((current) => ({
-      ...current,
-      issues: nextIssues,
-      notes: [nextIssueText, extraNotes].filter(Boolean).join("\n"),
-    }));
-    if (errors.issues) {
-      setErrors((current) => ({ ...current, issues: undefined }));
-    }
-  };
 
   const estimate = Number(f.repairCost || 0) + totalPartCost;
   const balance = Math.max(estimate - Number(f.advance || 0), 0);
@@ -653,7 +619,8 @@ export default function NewJobs() {
   const deliveryDate = f.date ? new Date(f.date + "T00:00:00") : null;
   const deliveryText = deliveryDate ? fmtDate(deliveryDate) : "-";
   const extraText = f.extras.trim().toUpperCase() || "NONE";
-  const issueText = f.issues.length ? f.issues.join(", ") : "";
+  // const issueText = f.issues.length ? f.issues.join(", ") : "";
+  const issueText = f.notes.trim().toUpperCase();
   const selectedProductType = productTypes.find(
     (product) => String(product.id) === String(f.device),
   );
@@ -683,8 +650,11 @@ export default function NewJobs() {
     if (!f.name.trim()) e.name = "Customer name is required";
     if (f.device === "") e.device = "Select a product type";
     if (!f.model.trim()) e.model = "Model detail is required";
-    if (!f.issues.length && !(isEditingJob && f.notes.trim())) {
-      e.issues = "Select at least one issue";
+    // if (!f.issues.length && !(isEditingJob && f.notes.trim())) {
+    //   e.issues = "Select at least one issue";
+    // }
+    if (!f.notes.trim()) {
+     e.issues = "Please enter the technical problem";
     }
     if (!f.date) e.date = "Select a delivery date";
     setErrors(e);
@@ -1158,38 +1128,29 @@ export default function NewJobs() {
           </Section>
 
           {/* 3 Issue */}
-          <Section
-            n={3}
-            title="Issue"
-            hint="Pick one or more problems"
-            icon={Wrench}
-          >
-            <div className="flex flex-wrap gap-2">
-              {ISSUES.map((i) => (
-                <Chip
-                  key={i}
-                  active={f.issues.includes(i)}
-                  onClick={() => toggleIssue(i)}
-                >
-                  {i}
-                </Chip>
-              ))}
-            </div>
-            {errors.issues && (
-              <p className={errCls}>
-                <AlertCircle size={12} /> {errors.issues}
-              </p>
-            )}
-            <Field label="Notes for the technician" className="mt-4">
-              <textarea
-                value={f.notes}
-                onChange={(e) => set("notes", e.target.value)}
-                rows={3}
-                placeholder="Anything the customer mentioned, marks on the body, password if shared"
-                className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-violet-200 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
-              />
-            </Field>
-          </Section>
+           <Section
+             n={3}
+             title="Issue"
+             hint="Describe the problem with the device"
+             icon={Wrench}
+           >
+             <Field label="Technical problem *">
+               <textarea
+                 value={f.notes}
+                 onChange={(e) => set("notes", e.target.value)}
+                 rows={4}
+                 placeholder="Type the device issue here..."
+                 className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-violet-200 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
+               />
+           
+               {errors.issues && (
+                 <p className={errCls}>
+                   <AlertCircle size={12} />
+                   {errors.issues}
+                 </p>
+               )}
+             </Field>
+           </Section>
 
           {/* 4 Job Parts */}
           <Section
