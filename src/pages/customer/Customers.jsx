@@ -7,6 +7,7 @@ import {
   updateCustomer,
   getCustomerById,
   getGenders,
+  getStates,
   getCitiesByDistrict,
   getDistricts,
   checkMobileExists,
@@ -90,6 +91,10 @@ export default function Customer() {
   const [genderLoading, setGenderLoading] = useState(true);
   const [genderError, setGenderError] = useState("");
   const [genderRetry, setGenderRetry] = useState(0);
+  const [stateOptions, setStateOptions] = useState([]);
+const [stateLoading, setStateLoading] = useState(false);
+const [stateError, setStateError] = useState("");
+const [stateRetry, setStateRetry] = useState(0);
   const [districtOptions, setDistrictOptions] = useState([]);
   const [districtLoading, setDistrictLoading] = useState(true);
   const [districtError, setDistrictError] = useState("");
@@ -144,41 +149,130 @@ export default function Customer() {
     };
   }, [genderRetry]);
 
+
   useEffect(() => {
-    let active = true;
+  let active = true;
 
-    const fetchDistricts = async () => {
-      setDistrictLoading(true);
-      setDistrictError("");
+  const fetchStates = async () => {
+    setStateLoading(true);
+    setStateError("");
 
-      try {
-        const response = await getDistricts();
-        const options = getDropdownRows(response, "district")
-          .map(normalizeDropdownOption)
-          .filter(Boolean);
+    try {
+      const response = await getStates();
 
-        if (active) setDistrictOptions(options);
-      } catch (err) {
-        console.error("Get Districts API Error:", err);
-        if (active) {
-          setDistrictOptions([]);
-          setDistrictError(
-            err.response?.data?.message ||
-              err.response?.data?.title ||
-              err.message ||
-              "Unable to load districts. Please try again.",
-          );
-        }
-      } finally {
-        if (active) setDistrictLoading(false);
+      const options = getDropdownRows(response, "state")
+        .map(normalizeDropdownOption)
+        .filter(Boolean);
+
+      if (active) {
+        setStateOptions(options);
       }
-    };
+    } catch (err) {
+      console.error("Get States API Error:", err);
 
-    fetchDistricts();
-    return () => {
-      active = false;
-    };
-  }, [districtRetry]);
+      if (active) {
+        setStateOptions([]);
+        setStateError(
+          err.response?.data?.message ||
+            err.message ||
+            "Unable to load states. Please try again."
+        );
+      }
+    } finally {
+      if (active) setStateLoading(false);
+    }
+  };
+
+  fetchStates();
+
+  return () => {
+    active = false;
+  };
+}, [stateRetry]);
+
+
+  // useEffect(() => {
+  //   let active = true;
+
+  //   const fetchDistricts = async () => {
+  //     setDistrictLoading(true);
+  //     setDistrictError("");
+
+  //     try {
+  //       const response = await getDistricts();
+  //       const options = getDropdownRows(response, "district")
+  //         .map(normalizeDropdownOption)
+  //         .filter(Boolean);
+
+  //       if (active) setDistrictOptions(options);
+  //     } catch (err) {
+  //       console.error("Get Districts API Error:", err);
+  //       if (active) {
+  //         setDistrictOptions([]);
+  //         setDistrictError(
+  //           err.response?.data?.message ||
+  //             err.response?.data?.title ||
+  //             err.message ||
+  //             "Unable to load districts. Please try again.",
+  //         );
+  //       }
+  //     } finally {
+  //       if (active) setDistrictLoading(false);
+  //     }
+  //   };
+
+  //   fetchDistricts();
+  //   return () => {
+  //     active = false;
+  //   };
+  // }, [districtRetry]);
+
+useEffect(() => {
+  let active = true;
+
+  const fetchDistricts = async () => {
+    setDistrictOptions([]);
+    setDistrictError("");
+
+    if (!form.stateId) {
+      setDistrictLoading(false);
+      return;
+    }
+
+    setDistrictLoading(true);
+
+    try {
+      const response = await getDistricts(form.stateId);
+
+      const options = getDropdownRows(response, "district")
+        .map(normalizeDropdownOption)
+        .filter(Boolean);
+
+      if (active) {
+        setDistrictOptions(options);
+      }
+    } catch (err) {
+      console.error("Get Districts API Error:", err);
+
+      if (active) {
+        setDistrictOptions([]);
+        setDistrictError(
+          err.response?.data?.message ||
+            err.message ||
+            "Unable to load districts. Please try again."
+        );
+      }
+    } finally {
+      if (active) setDistrictLoading(false);
+    }
+  };
+
+  fetchDistricts();
+
+  return () => {
+    active = false;
+  };
+}, [form.stateId, districtRetry]);
 
   useEffect(() => {
     let active = true;
@@ -445,6 +539,8 @@ if (shouldCheckMobile) {
     payload.append("Address", form.address.trim().toUpperCase());
     payload.append("LandMark", form.landMark.trim().toUpperCase());
     payload.append("GenderId", form.genderId);
+    payload.append("StateId", form.stateId || 0);
+    payload.append("DistrictId", form.districtId || 0);
     payload.append("CityId", form.cityId || 0);
     payload.append("IsActive", form.isActive ? 1 : 0);
 
@@ -724,7 +820,7 @@ if (shouldCheckMobile) {
               />
             </Field>
 
-            {/* <Field label="State">
+            <Field label="State" delay={460}>
               <select
                 value={form.stateId}
                 onChange={handleChange("stateId")}
@@ -733,11 +829,12 @@ if (shouldCheckMobile) {
               >
                 {renderOptions(
                   stateOptions,
-                  stateLoading ? "Loading states..." : "Select state",
+                  stateLoading ? "Loading states..." : "Select state"
                 )}
               </select>
+            
               {stateError && (
-                <span className="mt-1 flex items-center justify-between gap-2 text-[11px] text-red-500">
+                <span className="cm-err mt-1 flex items-center justify-between gap-2 text-[11px] text-red-500">
                   <span>{stateError}</span>
                   <button
                     type="button"
@@ -749,19 +846,20 @@ if (shouldCheckMobile) {
                   </button>
                 </span>
               )}
-            </Field> */}
-
+            </Field>
+            
             <Field label="District" delay={480}>
               <select
                 value={form.districtId}
                 onChange={handleChange("districtId")}
-                disabled={districtLoading || Boolean(districtError)}
+                // disabled={districtLoading || Boolean(districtError)}
+                disabled={!form.stateId || districtLoading || Boolean(districtError)}
                 className={inputClass}
               >
                 {renderOptions(
                   districtOptions,
-                  districtLoading ? "Loading districts..." : "Select district",
-                )}
+                  // districtLoading ? "Loading districts..." : "Select district",
+                !form.stateId? "First select state": districtLoading  ? "Loading districts..."  : "Select district"  )}
               </select>
               {districtError && (
                 <span className="cm-err mt-1 flex items-center justify-between gap-2 text-[11px] text-red-500">

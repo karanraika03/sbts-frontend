@@ -55,8 +55,15 @@ export const getStates = async () => {
   return response.data;
 };
 
-export const getDistricts = async () => {
-  const response = await http.get("/api/AllDropdown/district");
+// export const getDistricts = async () => {
+//   const response = await http.get("/api/AllDropdown/district");
+//   return response.data;
+// };
+
+export const getDistricts = async (stateId) => {
+  const response = await http.get(
+    `/api/AllDropdown/district/${stateId}`
+  );
   return response.data;
 };
 
