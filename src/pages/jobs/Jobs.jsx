@@ -6,7 +6,6 @@ import {
   Eye,
   Pencil,
   Tag,
-  MessageCircle,
   Send,
   Printer,
   Star,
@@ -17,6 +16,8 @@ import {
   ShieldCheck,
   CheckCircle2,
   RefreshCcw ,
+  BellRing,
+  MessageCircle,
 } from "lucide-react";
 import PageHeader from "../../components/PageHeader";
 import StatusBadge from "../../components/StatusBadge";
@@ -35,6 +36,7 @@ import {
   getClosingStatus,
   updateJobStatus,
   getAllJobStatus,
+  sendJobReminder,
 } from "../../services/JobService";
 
 import { useToast } from "../../context/ToastContext";
@@ -298,6 +300,54 @@ function Actions({
     }
   };
 
+
+//   const handleSendReminder = async () => {
+//   try {
+//     const response = await sendJobReminder(j.id);
+
+//     if (response?.success === false) {
+//       showToast(response.message || "Reminder send nahi hua.");
+//       return;
+//     }
+
+//     showToast(response?.message || "Ready for Delivery reminder sent successfully.");
+//   } catch (error) {
+//     console.error("Send Reminder Error:", error);
+
+//     showToast(
+//       error?.response?.data?.message || "Unable to send reminder."
+//     );
+//   }
+// };
+
+const handleSendReminder = async () => {
+  const confirmSend = window.confirm(
+    "Are you sure you want to send Ready to Ship reminder?"
+  );
+
+  if (!confirmSend) return;
+
+  try {
+    const response = await sendJobReminder(j.id);
+
+    if (response?.success === false) {
+      showToast(response.message || "Reminder send nahi hua.");
+      return;
+    }
+
+    showToast(
+      response?.message || "Ready to Ship reminder sent successfully."
+    );
+  } catch (error) {
+    console.error("Send Reminder Error:", error);
+
+    showToast(
+      error?.response?.data?.message || "Unable to send reminder."
+    );
+  }
+};
+
+
   return (
     <div
       className={`flex items-center justify-end ${compact ? "flex-nowrap gap-1" : "flex-wrap gap-1.5"}`}
@@ -339,6 +389,16 @@ function Actions({
       <div className="relative">
         <MassageBtn j={j} compact={compact} />
       </div>
+      {s(j) === "pending" && (
+      <IconBtn
+        compact={compact}
+        title="Ready for Delivery Reminder"
+        tone="green"
+        onClick={handleSendReminder}
+      >
+        <BellRing size={15} />
+         </IconBtn>
+        )}
       <IconBtn
         compact={compact}
         title={isFavorite ? "Remove favorite" : "Add favorite"}
@@ -1049,6 +1109,7 @@ const editJob = (job) => {
     setStatusUpdating(false);
   }
 };
+
 
 
   return (
